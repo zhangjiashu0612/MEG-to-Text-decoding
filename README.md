@@ -17,7 +17,7 @@ The architectural choices, beyond the fMRI→MEG adaptation, draw heavily on:
 - **Wang et al. (2024)** *Semantic Reconstruction of Continuous Language from MEG Signals* (ICASSP) — for the contrastive MEG-encoder setup
 - **Défossez et al. (2023)** *Decoding speech perception from non-invasive brain recordings* (Nat Mach Intell) — for the multi-subject conditioning layer
 
-I'm a Brain & Cognitive Science undergraduate at UIUC. **This is a learning project, not a research lab output.** I built it because I wanted to actually understand the Tang et al. pipeline by writing it from scratch, and because no public MEG-to-text replication on MEG-MASC currently exists.
+I did some of this at google colab at high school and ran 3 subjects during my intern at ECNU, unfortunately the computer that I stored my results are no longer available to me. I am building my profile recently and decided to wrap up previous works and push them here  **This was a learning project, not a research lab output.** I built it because I wanted to actually understand the Tang et al. pipeline by writing it from scratch, and because no public MEG-to-text replication on MEG-MASC currently exists.
 
 ## What it isn't
 
