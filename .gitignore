@@ -1,5 +1,5 @@
 # Data — never commit
-data/
+/data/
 *.npz
 *.h5
 *.parquet
