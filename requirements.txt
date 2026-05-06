@@ -1,0 +1,17 @@
+torch>=2.1
+numpy>=1.24
+scipy>=1.11
+pandas>=2.0
+mne>=1.6
+mne-bids>=0.14
+transformers>=4.40
+tokenizers>=0.15
+accelerate>=0.27
+tqdm>=4.66
+omegaconf>=2.3
+pyyaml>=6.0
+h5py>=3.10
+scikit-learn>=1.3
+matplotlib>=3.8
+rich>=13.7
+osfclient>=0.0.5

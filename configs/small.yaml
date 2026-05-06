@@ -1,0 +1,100 @@
+# Smoke-test config: 3 subjects, short training, only task 0.
+# Use to verify the pipeline runs end-to-end before launching a full run.
+
+paths:
+  bids_root:  "data/bids_anonym"
+  cache_dir:  "data/cache"
+  meg_cache:  "data/cache/meg"
+  emb_cache:  "data/cache/embeddings"
+  splits_dir: "data/splits"
+  ckpt_dir:   "checkpoints/small"
+  log_dir:    "logs/small"
+
+data:
+  subjects: ["01", "02", "03"]
+  tasks: [0]
+  sessions: [0, 1]
+  highpass_hz: 0.5
+  lowpass_hz: 30.0
+  filter_for_embedding_hz: 4.0
+  notch_hz: [60.0, 120.0]
+  resample_hz: 120
+  apply_ica: false             # skip ICA for speed; revisit on full runs
+  ica_n_components: 20
+  ica_random_state: 97
+  stim_response_lag_s: 0.150
+  segment_seconds: 4.0
+  segment_overlap: 0.5
+  drop_word_lists: true
+  test_session: 1
+  val_fraction: 0.15
+  use_word_onsets: true
+  zscore_per_channel: true
+  clamp_std: 10.0
+
+embedding:
+  model_name: "gpt2"
+  layer_index: 8
+  context_words: 32
+  pooling: "last_token"
+  device: "cuda"
+  batch_size: 32
+  cache_format: "h5"
+
+model:
+  backbone: "dilated_conv"
+  in_channels: -1
+  hidden_dim: 256
+  embedding_dim: 768
+  n_blocks: 4
+  kernel_size: 3
+  dilation_growth: 2
+  dropout: 0.3
+  use_subject_layer: true
+  n_subjects: -1
+  subject_layer_init: "identity"
+  transformer:
+    n_heads: 4
+    ff_mult: 4
+    n_layers: 3
+
+loss:
+  name: "infonce"
+  temperature: 0.1
+  n_negatives: 64
+  cross_subject_negatives: true
+
+train:
+  seed: 42
+  batch_size: 16
+  num_workers: 2
+  pin_memory: true
+  max_epochs: 8
+  warmup_epochs: 1
+  early_stop_patience: 4
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  amp: true
+  gradient_accumulation_steps: 1
+  log_every_steps: 20
+  eval_every_epochs: 1
+  save_top_k: 1
+
+eval:
+  durations_s: [3.0, 5.0, 10.0]
+  top_k: 10
+  identification_n_segments: 500
+
+generation:
+  beam_width: 50
+  nucleus_p: 0.9
+  nucleus_r: 0.1
+  context_words: 16
+  scoring: "pearson"
+  output_path: "outputs/decoded_small.json"
+
+logging:
+  use_wandb: false
+  wandb_project: "meg2text"
+  wandb_run_name: "small"

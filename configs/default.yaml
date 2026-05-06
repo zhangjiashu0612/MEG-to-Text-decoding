@@ -1,0 +1,118 @@
+# Full-scale config for training on all 27 MEG-MASC subjects.
+# Override individual fields from the CLI:
+#   python scripts/03_train.py --config configs/default.yaml train.batch_size=64
+
+paths:
+  bids_root:     "data/bids_anonym"
+  cache_dir:     "data/cache"
+  meg_cache:     "data/cache/meg"
+  emb_cache:     "data/cache/embeddings"
+  splits_dir:    "data/splits"
+  ckpt_dir:      "checkpoints"
+  log_dir:       "logs"
+
+data:
+  # Subject selection. "all" = enumerate sub-* dirs in bids_root.
+  subjects: "all"
+  # MEG-MASC tasks: 0..3 (four stories per session, two sessions per subject).
+  tasks: [0, 1, 2, 3]
+  sessions: [0, 1]
+
+  # Preprocessing
+  highpass_hz: 0.5
+  lowpass_hz: 30.0          # We low-pass tighter (4 Hz) for embedding training (see filter_for_embedding)
+  filter_for_embedding_hz: 4.0
+  notch_hz: [60.0, 120.0]
+  resample_hz: 120
+  apply_ica: true
+  ica_n_components: 20
+  ica_random_state: 97
+
+  # Stimulus-response alignment
+  stim_response_lag_s: 0.150
+
+  # Segmentation for training
+  segment_seconds: 4.0
+  segment_overlap: 0.75      # 75% overlap during training; 0 at test
+  drop_word_lists: true      # MEG-MASC interleaves random word lists; drop them for now
+
+  # Train / val / test split
+  test_session: 1            # hold out session 1 (the second of two identical sessions)
+  val_fraction: 0.1          # within remaining data
+
+  # Audio / text alignment
+  use_word_onsets: true      # use BIDS event onsets (recommended)
+
+  # Standardisation
+  zscore_per_channel: true
+  clamp_std: 10.0            # clip extreme values after z-score
+
+embedding:
+  # Language model for target word embeddings.
+  model_name: "gpt2"          # or "gpt2-medium", "EleutherAI/pythia-160m", etc.
+  layer_index: 8              # mid-network layer carries best semantics (Toneva & Wehbe 2019)
+  context_words: 32           # tokens of left context fed to the LM
+  pooling: "last_token"       # last_token | mean
+  device: "cuda"
+  batch_size: 64
+  cache_format: "h5"
+
+model:
+  backbone: "dilated_conv"    # dilated_conv | transformer
+  in_channels: -1             # -1 = auto-detect from data
+  hidden_dim: 320
+  embedding_dim: 768          # must match LM hidden size
+  n_blocks: 5
+  kernel_size: 3
+  dilation_growth: 2
+  dropout: 0.3
+  use_subject_layer: true
+  n_subjects: -1              # auto-set after data scan
+  subject_layer_init: "identity"  # identity | random
+
+  # Transformer-only options (ignored for dilated_conv)
+  transformer:
+    n_heads: 8
+    ff_mult: 4
+    n_layers: 6
+
+loss:
+  name: "infonce"
+  temperature: 0.1
+  n_negatives: 128            # in-batch + extra sampled negatives
+  cross_subject_negatives: true
+
+train:
+  seed: 42
+  batch_size: 32
+  num_workers: 4
+  pin_memory: true
+  max_epochs: 60
+  warmup_epochs: 2
+  early_stop_patience: 8
+  lr: 3.0e-4
+  weight_decay: 1.0e-4
+  grad_clip: 1.0
+  amp: true                   # mixed precision
+  gradient_accumulation_steps: 1
+  log_every_steps: 50
+  eval_every_epochs: 1
+  save_top_k: 3
+
+eval:
+  durations_s: [3.0, 5.0, 10.0]
+  top_k: 10
+  identification_n_segments: 1000  # cap for retrieval matrix to keep RAM bounded
+
+generation:
+  beam_width: 200
+  nucleus_p: 0.9
+  nucleus_r: 0.1
+  context_words: 32
+  scoring: "pearson"          # pearson | cosine
+  output_path: "outputs/decoded.json"
+
+logging:
+  use_wandb: false
+  wandb_project: "meg2text"
+  wandb_run_name: null
